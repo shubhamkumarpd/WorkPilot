@@ -1,18 +1,12 @@
 import secrets
 
 import pytest
-from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from accounts.models import Role, User
 
 pytestmark = pytest.mark.django_db
 PASSWORD = secrets.token_urlsafe(16)
-
-
-@pytest.fixture(autouse=True)
-def clear_throttle():
-    cache.clear()
 
 
 def login(role=Role.EMPLOYEE, password=PASSWORD):
