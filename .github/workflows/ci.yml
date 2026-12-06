@@ -20,6 +20,7 @@ jobs:
     env:
       DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-used-for-tests-000000
       POSTGRES_PASSWORD: unused-with-trust-auth
+      DJANGO_DEBUG: "true"  # tests run in dev mode; production settings are tested in test_quality.py
     defaults:
       run: {working-directory: backend}
     steps:
