@@ -67,3 +67,19 @@ def test_refresh_token_cannot_be_reused():
     refresh = client.post("/api/auth/login/", {"username": "asha", "password": password}).json()["refresh"]
     assert client.post("/api/auth/refresh/", {"refresh": refresh}).status_code == 200
     assert client.post("/api/auth/refresh/", {"refresh": refresh}).status_code == 401
+
+
+@pytest.mark.django_db
+def test_logout_blacklists_refresh_token():
+    password = secrets.token_urlsafe(16)
+    User.objects.create_user("asha", password=password)
+    client = APIClient()
+    refresh = client.post("/api/auth/login/", {"username": "asha", "password": password}).json()["refresh"]
+    assert client.post("/api/auth/logout/", {"refresh": refresh}).status_code == 204
+    assert client.post("/api/auth/refresh/", {"refresh": refresh}).status_code == 401
+
+
+@pytest.mark.django_db
+def test_logout_rejects_garbage_token():
+    assert APIClient().post("/api/auth/logout/", {"refresh": "nonsense"}).status_code == 400
+    assert APIClient().post("/api/auth/logout/", {}).status_code == 400
