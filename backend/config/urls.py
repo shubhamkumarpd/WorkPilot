@@ -1,7 +1,13 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts import views
+from organization.views import DepartmentViewSet, DesignationViewSet
+
+router = SimpleRouter()
+router.register("departments", DepartmentViewSet)
+router.register("designations", DesignationViewSet)
 
 urlpatterns = [
     path("api/health/", views.health),
@@ -9,5 +15,6 @@ urlpatterns = [
     path("api/auth/refresh/", TokenRefreshView.as_view()),
     path("api/auth/logout/", views.logout),
     path("api/auth/me/", views.me),
+    path("api/", include(router.urls)),
     path("api/users/", views.UserListView.as_view()),
 ]
