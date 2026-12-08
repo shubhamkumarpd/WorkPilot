@@ -16,3 +16,9 @@ Branches: `main` (stable), `develop` (integration), `feature/*`, `fix/*`.
 ## Sessions (issue #5)
 - Access token is kept in memory only. Refresh token is in `sessionStorage` (cleared when the tab closes), so a page reload keeps you logged in.
 - `POST /api/auth/logout/` blacklists the refresh token. Trade-off: a script injected into the page (XSS) could read `sessionStorage`; a httpOnly cookie is the safer next step.
+
+## Departments and designations (issue #2)
+- `GET/POST /api/departments/`, `GET/PATCH/DELETE /api/departments/<id>/` (same for `/api/designations/`).
+- Everyone logged in can read. Only Admin and HR can write.
+- DELETE only sets `is_active=false` (no data is removed). Filter with `?is_active=true|false`, search with `?search=`.
+- Names are unique ignoring letter case (checked in the API and by a database constraint). Lists are paginated (25 per page).
