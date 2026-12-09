@@ -22,3 +22,12 @@ Branches: `main` (stable), `develop` (integration), `feature/*`, `fix/*`.
 - Everyone logged in can read. Only Admin and HR can write.
 - DELETE only sets `is_active=false` (no data is removed). Filter with `?is_active=true|false`, search with `?search=`.
 - Names are unique ignoring letter case (checked in the API and by a database constraint). Lists are paginated (25 per page).
+
+## Employees (issue #3)
+- `GET/POST /api/employees/`, `GET/PATCH/DELETE /api/employees/<id>/`, `GET /api/employees/me/`.
+- Employee ID (`EMP-0001`, ...) is generated automatically.
+- Who sees what: Admin/HR see everyone. Manager sees self and direct reports. Employee sees only self (others return 404).
+- Date of birth and phone are shown only to Admin/HR and the employee themself.
+- Only Admin/HR can create or edit. DELETE (or `status=INACTIVE`) deactivates the employee and disables their login; setting `ACTIVE` enables it again. Nobody can deactivate their own record.
+- Checks: unique email (any letter case), phone format, minimum age 16 at joining, active department/designation/manager only, no manager loops.
+- Salary is not stored here; it will live in the payroll module with stricter access.

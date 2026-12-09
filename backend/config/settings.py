@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "accounts",
     "organization",
+    "employees",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
