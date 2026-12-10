@@ -19,3 +19,9 @@ class IsAdminOrHRWriteOrReadOnly(BasePermission):
         if request.method in SAFE_METHODS:
             return True
         return user.role in (Role.ADMIN, Role.HR)
+
+
+class IsAdmin(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.role == Role.ADMIN)

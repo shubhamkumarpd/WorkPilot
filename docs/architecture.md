@@ -31,3 +31,14 @@ Branches: `main` (stable), `develop` (integration), `feature/*`, `fix/*`.
 - Only Admin/HR can create or edit. DELETE (or `status=INACTIVE`) deactivates the employee and disables their login; setting `ACTIVE` enables it again. Nobody can deactivate their own record.
 - Checks: unique email (any letter case), phone format, minimum age 16 at joining, active department/designation/manager only, no manager loops.
 - Salary is not stored here; it will live in the payroll module with stricter access.
+
+## Audit logs (issue #4)
+- `GET /api/audit-logs/` (Admin only, read only). Filters: `?actor=<id>&action=&entity=&object_id=&from=&to=&search=`. Newest first, 25 per page.
+- Recorded automatically for departments, designations, employees and users: create, update (old and new value of each changed field), delete. Also login, failed login and logout.
+- Each entry has who (user id and username), when, IP address, what changed.
+- Private values are never written: phone, date of birth and password show as `***` (the entry only says the field changed).
+- Failed logins store the username only if it is a real account; otherwise "unknown user".
+- Entries cannot be edited or deleted through the app (the model and queryset refuse). Someone with direct database access still can; for stronger protection add a database trigger or ship logs to separate storage.
+- Not logged: changes made with bulk queryset `update()`/`delete()` (they skip Django signals) and reads (who viewed what).
+- IP is the direct connection address. Behind a proxy it will be the proxy's address until trusted forwarding is set up.
+- The API accepts JSON only (form input made missing checkboxes become `false`).

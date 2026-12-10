@@ -3,12 +3,14 @@ from rest_framework.routers import SimpleRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts import views
+from audit.views import AuditLogViewSet
 from employees.views import EmployeeViewSet
 from organization.views import DepartmentViewSet, DesignationViewSet
 
 router = SimpleRouter()
 router.register("departments", DepartmentViewSet)
 router.register("designations", DesignationViewSet)
+router.register("audit-logs", AuditLogViewSet, basename="audit-log")
 router.register("employees", EmployeeViewSet, basename="employee")
 
 urlpatterns = [
