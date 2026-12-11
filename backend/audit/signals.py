@@ -6,6 +6,7 @@ from django.dispatch import receiver
 
 from accounts.models import User
 from employees.models import Employee
+from leave.models import LeaveRequest, LeaveType
 from organization.models import Department, Designation
 
 from .models import Action
@@ -23,6 +24,12 @@ TRACKED = {
             "date_of_joining", "department_id", "designation_id", "manager_id", "status",
         ],
         "mask": ["phone", "date_of_birth"],
+    },
+    LeaveType: {"fields": ["name", "annual_quota", "is_active"], "mask": []},
+    # reason and decision note can contain health details, so only the fact that they changed is logged
+    LeaveRequest: {
+        "fields": ["employee_id", "leave_type_id", "start_date", "end_date", "days", "status", "decided_by_id", "reason", "decision_note"],
+        "mask": ["reason", "decision_note"],
     },
     User: {
         "fields": ["username", "email", "first_name", "last_name", "role", "is_active", "is_staff", "is_superuser", "password"],
