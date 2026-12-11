@@ -1,13 +1,12 @@
-from django.db.models import Q
 from rest_framework import filters, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
-from accounts.models import Role
 from accounts.permissions import IsAdminOrHRWriteOrReadOnly
 
-from .models import Employee, Status
+from .models import Status
+from .scope import visible_employees
 from .serializers import EmployeeSerializer
 
 
@@ -24,11 +23,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        qs = Employee.objects.select_related("department", "designation", "manager")
-        if user.role == Role.MANAGER:
-            qs = qs.filter(Q(user=user) | Q(manager__user=user))
-        elif user.role == Role.EMPLOYEE:
-            qs = qs.filter(user=user)
+        qs = visible_employees(user).select_related("department", "designation", "manager")
         params = self.request.query_params
         for name in ("department", "designation"):
             value = params.get(name)
