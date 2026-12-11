@@ -116,3 +116,12 @@ def test_designation_duplicate_and_soft_delete():
     d = Designation.objects.get()
     assert client.delete(f"/api/designations/{d.pk}/").status_code == 204
     assert Designation.objects.filter(pk=d.pk, is_active=False).exists()
+
+
+def test_form_data_is_refused_and_json_create_is_active_by_default():
+    hr = client_for(Role.HR)
+    # form input would silently turn a missing is_active into False, so it is not accepted at all
+    assert hr.post("/api/departments/", {"name": "Form"}, format="multipart").status_code == 415
+    assert not Department.objects.filter(name="Form").exists()
+    res = hr.post("/api/departments/", {"name": "Json"})
+    assert res.status_code == 201 and res.json()["is_active"] is True
