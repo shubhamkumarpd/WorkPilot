@@ -52,3 +52,12 @@ Branches: `main` (stable), `develop` (integration), `feature/*`, `fix/*`.
 - Rules: days are counted by the server (Mon-Fri; **no public-holiday calendar yet**), no overlap with pending/approved leave, balance checked per calendar year (pending counts), a request must stay in one year and 60 days, start at most 7 days in the past. Cancel: pending anytime, approved only before it starts.
 - Row locks stop two simultaneous requests from overspending the balance (not yet tested with real parallel requests).
 - Audit: all changes are logged. `reason` and `decision_note` are masked because they can contain health details.
+
+## Attendance (issue #6, part 2)
+- `POST /api/attendance/check-in/`, `POST /api/attendance/check-out/` (for yourself; time always comes from the server clock, never from the request).
+- `GET /api/attendance/today/` returns `{"record": ...}` (or `null`), `GET /api/attendance/` list with `?employee=&from=&to=`, `GET /api/attendance/summary/?month=2026-12&employee=` (days present, total minutes, incomplete days).
+- One record per employee per day (enforced by the database). Check-in twice or check-out without check-in is refused. Check-in is refused on a day of approved leave.
+- Who sees what: Admin/HR all, Manager self + direct reports, Employee self. Records cannot be created, edited or deleted directly.
+- Corrections: `POST /api/attendance/<id>/correct/` for Admin/HR only, reason required, times cannot be in the future, never on your own record. Original and new values are in the audit log.
+- A day with no check-out is shown as `incomplete` once the day is over.
+- Not supported yet: night shifts across midnight (HR corrects), shift timings/late marks, public holidays, overtime, geo or IP restrictions.
