@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "organization",
     "employees",
     "leave",
+    "attendance",
     "audit",
 ]
 MIDDLEWARE = [

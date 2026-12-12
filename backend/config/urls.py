@@ -3,6 +3,7 @@ from rest_framework.routers import SimpleRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts import views
+from attendance.views import AttendanceViewSet
 from audit.views import AuditLogViewSet
 from employees.views import EmployeeViewSet
 from leave.views import LeaveRequestViewSet, LeaveTypeViewSet
@@ -14,6 +15,7 @@ router.register("designations", DesignationViewSet)
 router.register("audit-logs", AuditLogViewSet, basename="audit-log")
 router.register("leave-types", LeaveTypeViewSet)
 router.register("leave-requests", LeaveRequestViewSet, basename="leave-request")
+router.register("attendance", AttendanceViewSet, basename="attendance")
 router.register("employees", EmployeeViewSet, basename="employee")
 
 urlpatterns = [
