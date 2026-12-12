@@ -5,6 +5,7 @@ from django.db.models.signals import post_delete, post_save, pre_delete, pre_sav
 from django.dispatch import receiver
 
 from accounts.models import User
+from attendance.models import AttendanceRecord
 from employees.models import Employee
 from leave.models import LeaveRequest, LeaveType
 from organization.models import Department, Designation
@@ -25,6 +26,7 @@ TRACKED = {
         ],
         "mask": ["phone", "date_of_birth"],
     },
+    AttendanceRecord: {"fields": ["employee_id", "date", "check_in", "check_out", "note"], "mask": []},
     LeaveType: {"fields": ["name", "annual_quota", "is_active"], "mask": []},
     # reason and decision note can contain health details, so only the fact that they changed is logged
     LeaveRequest: {
