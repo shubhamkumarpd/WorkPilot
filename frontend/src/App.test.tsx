@@ -1,65 +1,90 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import App from "./App";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { cleanState, loggedInRoutes, mockApi, person, renderApp } from "./test-utils";
 
+beforeEach(cleanState);
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
-  vi.unstubAllGlobals();
+  cleanState();
 });
 
-async function submit() {
-  await screen.findByLabelText("Username");
-  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "asha" } });
+const noAttendance = { "GET /api/attendance/today/": { record: null } };
+
+async function signIn() {
+  fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "asha" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "x" } });
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 }
 
-test("shows user and role after login", async () => {
-  vi.stubGlobal("fetch", vi.fn()
-    .mockResolvedValueOnce(Response.json({ access: "t", refresh: "r" }))
-    .mockResolvedValueOnce(Response.json({ username: "asha", role: "HR" })));
-  render(<App />);
-  await submit();
-  expect(await screen.findByText("Welcome, asha (HR)")).toBeTruthy();
-});
-
-test("shows error on wrong password", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
-  render(<App />);
-  await submit();
-  expect((await screen.findByRole("alert")).textContent).toBe("Wrong username or password");
-});
-
-test("restores session after reload using refresh token", async () => {
-  sessionStorage.setItem("refresh", "old");
-  const fetchMock = vi.fn()
-    .mockResolvedValueOnce(Response.json({ access: "t2", refresh: "new" }))
-    .mockResolvedValueOnce(Response.json({ username: "asha", role: "HR" }));
-  vi.stubGlobal("fetch", fetchMock);
-  render(<App />);
-  expect(await screen.findByText("Welcome, asha (HR)")).toBeTruthy();
-  expect(sessionStorage.getItem("refresh")).toBe("new");
-});
-
-test("expired refresh token shows login form and clears storage", async () => {
-  sessionStorage.setItem("refresh", "dead");
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
-  render(<App />);
+test("logged-out visitors are sent to the login page", async () => {
+  mockApi({});
+  renderApp("/employees");
   expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
-  expect(sessionStorage.getItem("refresh")).toBeNull();
 });
 
-test("logout clears token and calls the server", async () => {
-  sessionStorage.setItem("refresh", "r");
-  const fetchMock = vi.fn()
-    .mockResolvedValueOnce(Response.json({ access: "t", refresh: "r2" }))
-    .mockResolvedValueOnce(Response.json({ username: "asha", role: "HR" }))
-    .mockResolvedValueOnce(new Response(null, { status: 204 }));
-  vi.stubGlobal("fetch", fetchMock);
-  render(<App />);
+test("login shows the dashboard with name and role", async () => {
+  mockApi({
+    "POST /api/auth/login/": { access: "t", refresh: "r" },
+    "GET /api/auth/me/": person("HR"),
+    ...noAttendance,
+  });
+  renderApp("/login");
+  await signIn();
+  expect(await screen.findByText("Hello, Asha Rao")).toBeTruthy();
+  expect(screen.getByText("Asha Rao (HR)")).toBeTruthy();
+});
+
+test("wrong password shows an error and stays on login", async () => {
+  mockApi({ "POST /api/auth/login/": new Response("{}", { status: 401 }) });
+  renderApp("/login");
+  await signIn();
+  expect((await screen.findByRole("alert")).textContent).toBe("Wrong username or password");
+  expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
+});
+
+test("a reload keeps you logged in", async () => {
+  mockApi({ ...loggedInRoutes("EMPLOYEE"), ...noAttendance });
+  renderApp("/");
+  expect(await screen.findByText("Hello, Asha Rao")).toBeTruthy();
+  expect(sessionStorage.getItem("refresh")).toBe("r1");
+});
+
+test("log out returns to the login page and tells the server", async () => {
+  const calls = mockApi({ ...loggedInRoutes("EMPLOYEE"), ...noAttendance });
+  renderApp("/");
   fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
   expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
+  expect(calls.some((c) => c.url === "/api/auth/logout/")).toBe(true);
   expect(sessionStorage.getItem("refresh")).toBeNull();
-  expect(fetchMock.mock.calls[2][0]).toBe("/api/auth/logout/");
+});
+
+test("menu depends on the role", async () => {
+  mockApi({ ...loggedInRoutes("HR"), ...noAttendance });
+  renderApp("/");
+  const nav = await screen.findByRole("navigation", { name: "Main" });
+  expect(nav.textContent).toContain("Employees");
+  cleanup();
+  cleanState();
+  mockApi({ ...loggedInRoutes("EMPLOYEE"), ...noAttendance });
+  renderApp("/");
+  const nav2 = await screen.findByRole("navigation", { name: "Main" });
+  expect(nav2.textContent).toContain("Dashboard");
+  expect(nav2.textContent).not.toContain("Employees");
+});
+
+test("an employee who types the employees address lands on the dashboard", async () => {
+  const calls = mockApi({ ...loggedInRoutes("EMPLOYEE"), ...noAttendance });
+  renderApp("/employees");
+  expect(await screen.findByText("Hello, Asha Rao")).toBeTruthy();
+  expect(calls.some((c) => c.url.startsWith("/api/employees/"))).toBe(false);
+});
+
+test("if the session expires while using the app, the login page appears", async () => {
+  mockApi({
+    ...loggedInRoutes("HR"),
+    "GET /api/attendance/today/": () => new Response("{}", { status: 401 }),
+  });
+  renderApp("/");
+  await screen.findByText("Hello, Asha Rao");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy());
 });

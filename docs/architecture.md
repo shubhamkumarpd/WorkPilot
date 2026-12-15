@@ -61,3 +61,10 @@ Branches: `main` (stable), `develop` (integration), `feature/*`, `fix/*`.
 - Corrections: `POST /api/attendance/<id>/correct/` for Admin/HR only, reason required, times cannot be in the future, never on your own record. Original and new values are in the audit log.
 - A day with no check-out is shown as `incomplete` once the day is over.
 - Not supported yet: night shifts across midnight (HR corrects), shift timings/late marks, public holidays, overtime, geo or IP restrictions.
+
+## Frontend (issue #21, part 1)
+- React + TypeScript + React Router. `src/api.ts` is the only place that talks to the server: adds the login token, renews it once when it expires (parallel calls share one renewal), turns API errors into readable messages. If the network is down during renewal the user stays logged in; if the server rejects the token the login page appears.
+- `src/auth.tsx` holds the logged-in user. `src/App.tsx` has the routes and the menu per role (the server still checks every request).
+- Screens so far: Login, Dashboard (today's attendance: check in / check out), Employees list (Admin/HR/Manager; search and pages).
+- Still to build: departments/designations, leave (request, balance, approvals), attendance history and HR corrections, audit log viewer, create/edit employee forms.
+- Tests mock the server (`src/test-utils.tsx`). The full flow was also checked once in a real browser against the real backend.
