@@ -1,55 +1,74 @@
-import { FormEvent, useEffect, useState } from "react";
-import { login, logout, restoreSession, User } from "./api";
+import { ReactElement } from "react";
+import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
+import { Role } from "./api";
+import { useAuth } from "./auth";
+import { fullName } from "./format";
+import Dashboard from "./pages/Dashboard";
+import Employees from "./pages/Employees";
+import Login from "./pages/Login";
+
+const ALL: Role[] = ["ADMIN", "HR", "MANAGER", "EMPLOYEE"];
+const STAFF: Role[] = ["ADMIN", "HR", "MANAGER"];
+
+// One place that decides who sees which page (the server still checks every request).
+export const PAGES = [
+  { to: "/", label: "Dashboard", roles: ALL, end: true },
+  { to: "/employees", label: "Employees", roles: STAFF, end: false },
+];
+
+function RequireAuth() {
+  const { user, loading } = useAuth();
+  if (loading) return <main className="center">Loading...</main>;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Layout />;
+}
+
+function RequireRole({ roles, children }: { roles: Role[]; children: ReactElement }) {
+  const { user } = useAuth();
+  return user && roles.includes(user.role) ? children : <Navigate to="/" replace />;
+}
+
+function Layout() {
+  const { user, signOut } = useAuth();
+  if (!user) return null;
+  return (
+    <div className="app">
+      <header className="topbar">
+        <strong>WorkPilot</strong>
+        <nav aria-label="Main">
+          {PAGES.filter((p) => p.roles.includes(user.role)).map((p) => (
+            <NavLink key={p.to} to={p.to} end={p.end}>
+              {p.label}
+            </NavLink>
+          ))}
+        </nav>
+        <span className="who">
+          {fullName(user)} ({user.role})
+        </span>
+        <button onClick={signOut}>Log out</button>
+      </header>
+      <main className="content">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+function LoginRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <main className="center">Loading...</main>;
+  return user ? <Navigate to="/" replace /> : <Login />;
+}
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    restoreSession().then((u) => {
-      setUser(u);
-      setLoading(false);
-    });
-  }, []);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError("");
-    try {
-      setUser(await login(String(form.get("username")), String(form.get("password"))));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const style = { maxWidth: 320, margin: "48px auto", padding: 16, fontFamily: "system-ui" };
-
-  if (loading) return <main style={style}>Loading...</main>;
-
-  if (user) {
-    return (
-      <main style={style}>
-        <h1>WorkPilot</h1>
-        <p>Welcome, {user.username} ({user.role})</p>
-        <button onClick={async () => { await logout(); setUser(null); }}>Log out</button>
-      </main>
-    );
-  }
   return (
-    <main style={style}>
-      <h1>WorkPilot</h1>
-      <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-        <label>Username <input name="username" required autoComplete="username" /></label>
-        <label>Password <input name="password" type="password" required autoComplete="current-password" /></label>
-        <button disabled={busy}>Log in</button>
-        {error && <p role="alert">{error}</p>}
-      </form>
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginRoute />} />
+      <Route element={<RequireAuth />}>
+        <Route index element={<Dashboard />} />
+        <Route path="employees" element={<RequireRole roles={STAFF}><Employees /></RequireRole>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
   );
 }
